@@ -1,0 +1,38 @@
+# Prometheus shows these at http://localhost:9090/alerts. It does not send messages by itself.
+groups:
+  - name: url-shortener
+    rules:
+      - alert: ApiDown
+        expr: absent(up{job="api"} == 1)
+        for: 1m
+        annotations: { summary: No API process answers }
+      - alert: WorkerDown
+        expr: up{job="worker"} == 0
+        for: 2m
+        annotations: { summary: Clicks are not saved. The queue holds about 28 minutes at peak. }
+      - alert: QueueGrows
+        expr: click_queue_length{job="worker"} > 200000
+        for: 1m
+        annotations: { summary: The click queue is 10% full }
+      - alert: ClicksLost
+        expr: increase(clicks_dropped_total[5m]) > 0
+        annotations: { summary: Clicks were lost, because Redis did not take them }
+      - alert: SlowRedirects
+        expr: >-
+          histogram_quantile(0.95, sum by (le) (rate(http_request_seconds_bucket{kind="redirect"}[5m]))) > 0.05
+        for: 5m
+        annotations: { summary: 5% of the redirects take longer than 50 ms }
+      - alert: Errors
+        expr: >-
+          sum(rate(http_request_seconds_count{status=~"5.."}[5m]))
+          / sum(rate(http_request_seconds_count[5m])) > 0.01
+        for: 2m
+        annotations: { summary: More than 1% of the answers are errors }
+      - alert: PartitionsMissing
+        expr: click_future_partitions{job="worker"} < 3
+        for: 10m
+        annotations: { summary: New click partitions are not created }
+      - alert: NightlyJobFailed
+        expr: time() - nightly_last_success_seconds{job="worker"} > 25 * 3600
+        for: 10m
+        annotations: { summary: The demo was not reset in the last 25 hours }

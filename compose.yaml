@@ -1,0 +1,174 @@
+name: url-shortener
+
+x-server: &server
+  build:
+    context: .
+    dockerfile: infra/server.Dockerfile
+  image: url-shortener-server
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: infra/web.Dockerfile
+    image: url-shortener-web
+    restart: unless-stopped
+    ports:
+      # Only this computer can open it.
+      - '127.0.0.1:${HTTP_PORT:-8080}:80'
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Node.js runs our code on one processor core, so two copies can do more. If one stops, the
+  # other one continues.
+  api:
+    <<: *server
+    restart: unless-stopped
+    deploy:
+      replicas: ${API_COPIES:-2}
+    environment: &server-environment
+      DATABASE_URL: postgresql://${POSTGRES_USER:?Copy .env.example to .env}:${POSTGRES_PASSWORD:?Copy .env.example to .env}@postgres:5432/${POSTGRES_DB:?Copy .env.example to .env}
+      REDIS_URL: redis://redis:6379
+      APP_ORIGIN: http://app.localhost:${HTTP_PORT:-8080}
+      SHORT_ORIGIN: http://go.localhost:${HTTP_PORT:-8080}
+      CACHE_ENABLED: ${CACHE_ENABLED:-true}
+      INVITE_CODES: ${INVITE_CODES:-}
+      DEMO_SITES: ${DEMO_SITES:-}
+      SAFE_BROWSING_KEY: ${SAFE_BROWSING_KEY:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      RATE_LIMIT_FACTOR: ${RATE_LIMIT_FACTOR:-1}
+    volumes:
+      - geoip-data:/usr/share/GeoIP:ro
+      - app-secrets:/secrets:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/health/ready']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+
+  # Saves clicks and resets the demo every night. The same image as the API, with a different start command.
+  worker:
+    <<: *server
+    restart: unless-stopped
+    command: ['node', 'dist/main.worker.js']
+    environment: *server-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+
+  # Saves the database once a day to the folder "backups". See README, "Backups".
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    entrypoint: ['sh', '/backup.sh']
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+    volumes:
+      - ./infra/backup.sh:/backup.sh:ro
+      - ${BACKUP_FOLDER:-./backups}:/backups
+    # The image wants a place for a database. This container has none, so nothing is kept.
+    tmpfs: /var/lib/postgresql
+    healthcheck:
+      # Unhealthy when there is no backup from the last 26 hours.
+      test: ['CMD-SHELL', "find /backups -name '*.dump' -mmin -1560 | grep -q ."]
+      interval: 1m
+      start_period: 1m
+      start_interval: 1s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Optional: downloads the country file and keeps it up to date. Needs a free MaxMind account.
+  # Start it with: docker compose --profile geoip up -d geoip
+  geoip:
+    image: ghcr.io/maxmind/geoipupdate:v7
+    profiles: [geoip]
+    restart: unless-stopped
+    environment:
+      GEOIPUPDATE_ACCOUNT_ID: ${GEOIPUPDATE_ACCOUNT_ID:-}
+      GEOIPUPDATE_LICENSE_KEY: ${GEOIPUPDATE_LICENSE_KEY:-}
+      GEOIPUPDATE_EDITION_IDS: GeoLite2-Country
+      # In hours. The licence does not allow us to keep old files.
+      GEOIPUPDATE_FREQUENCY: 72
+    volumes:
+      - geoip-data:/usr/share/GeoIP
+
+  # Optional: collects metrics and shows alerts. Only this computer can open it.
+  # Start it with: docker compose --profile metrics up -d prometheus
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [metrics]
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${PROMETHEUS_PORT:-9090}:9090'
+    volumes:
+      - ./infra:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+
+  # Applies database changes and creates the rate limit secret, then stops. The API starts after it.
+  migrate:
+    <<: *server
+    command: ['node', 'dist/main.migrate.js']
+    environment: *server-environment
+    volumes:
+      - app-secrets:/secrets
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Copy .env.example to .env}
+      # So that `docker compose exec postgres psql` works without more settings.
+      PGUSER: ${POSTGRES_USER}
+      PGDATABASE: ${POSTGRES_DB}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+      start_interval: 1s
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # When memory is full, only keys with an expiry time are removed, so the click queue is safe.
+    command:
+      - redis-server
+      - --maxmemory
+      - 1gb
+      - --maxmemory-policy
+      - volatile-lru
+      - --appendonly
+      - 'yes'
+      - --appendfsync
+      - everysec
+    volumes:
+      - redis-data:/data
+
+volumes:
+  postgres-data:
+  redis-data:
+  geoip-data:
+  app-secrets:
+  prometheus-data:

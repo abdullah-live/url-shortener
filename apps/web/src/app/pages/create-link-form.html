@@ -1,0 +1,30 @@
+<form class="wide" [formGroup]="form" (ngSubmit)="submit()">
+  @if (error()) {
+  <app-link-error [text]="error()" />
+  }
+  <app-input
+    label="Destination"
+    hint="The page your short link opens, for example https://example.com"
+    [control]="form.controls.destination"
+    [error]="submitted() && form.controls.destination.invalid ? 'Enter a web address' : ''"
+  />
+  <app-input
+    label="Custom name (optional)"
+    [hint]="user()?.demo ? 'In the demo, names start with demo-' : 'Without a name, you get a random code'"
+    [control]="form.controls.customName"
+    [error]="
+        submitted() && form.controls.customName.invalid
+          ? 'Use 4 to 32 lowercase letters, numbers or hyphens'
+          : ''
+      "
+  />
+  <app-input
+    label="Expires (optional)"
+    type="datetime-local"
+    hint="After this time, the link stops working"
+    [control]="form.controls.expiresAt"
+  />
+  <button appButton type="submit" [disabled]="sending()">
+    <app-icon name="plus" />Create link
+  </button>
+</form>

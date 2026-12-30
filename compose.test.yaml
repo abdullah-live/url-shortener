@@ -1,0 +1,37 @@
+# Runs the integration tests with their own empty PostgreSQL and Redis. Your data is not touched.
+name: url-shortener-test
+
+services:
+  tests:
+    build:
+      context: .
+      dockerfile: infra/server.Dockerfile
+      target: build
+    command: npm run test:integration --workspace apps/server
+    environment:
+      DATABASE_URL: postgresql://test:test@postgres:5432/test
+      REDIS_URL: redis://redis:6379
+      APP_ORIGIN: http://app.localhost:8080
+      SHORT_ORIGIN: http://go.localhost:8080
+      RATE_LIMIT_SECRET_FILE: /tmp/rate-limit-secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test
+    # In memory only: fast, and gone afterwards.
+    tmpfs: /var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'test']
+      interval: 1s
+      retries: 60
+
+  redis:
+    image: redis:8-alpine

@@ -1,0 +1,46 @@
+<app-site-header />
+
+<main>
+  <h1>Sign in</h1>
+
+  <app-card>
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      @if (error()) {
+      <app-message tone="error">{{ error() }}</app-message>
+      }
+      <app-input
+        label="Email"
+        type="email"
+        autocomplete="username"
+        [control]="form.controls.email"
+        [error]="submitted() && form.controls.email.invalid ? 'Enter a valid email address' : ''"
+      />
+      <app-input
+        label="Password"
+        type="password"
+        autocomplete="current-password"
+        [control]="form.controls.password"
+        [error]="submitted() && form.controls.password.invalid ? 'Enter your password' : ''"
+      />
+      <button appButton type="submit" [disabled]="sending()">Sign in</button>
+    </form>
+  </app-card>
+
+  @if (hasDemo()) {
+  <app-card>
+    <h2>Just looking?</h2>
+    <p>Try everything with a shared demo account. You need no email or password.</p>
+    <button
+      appButton
+      variant="secondary"
+      type="button"
+      [disabled]="sending()"
+      (click)="startDemo()"
+    >
+      Try the demo
+    </button>
+  </app-card>
+  }
+
+  <p>New here? <a routerLink="/register">Create an account</a></p>
+</main>

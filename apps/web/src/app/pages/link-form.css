@@ -1,0 +1,43 @@
+/* Shared by the forms that create and edit a link, and by "Delete my account". */
+form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* All fields in one row. */
+.wide {
+  grid-template-columns: 1.65fr 1fr 1.25fr auto;
+  align-items: start;
+  gap: 14px;
+}
+
+.wide app-link-error {
+  grid-column: 1 / -1;
+}
+
+/* Next to the fields, not next to their labels. */
+.wide button {
+  margin-top: 28px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@media (max-width: 940px) {
+  .wide {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wide button {
+    margin-top: 0;
+  }
+}

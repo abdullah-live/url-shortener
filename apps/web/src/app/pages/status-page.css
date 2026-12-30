@@ -1,0 +1,25 @@
+main {
+  width: min(100% - 2 * var(--pad), var(--text-width));
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: var(--line);
+}
+
+li:first-child {
+  padding-top: 0;
+}
+
+button {
+  margin-top: 1.25rem;
+}

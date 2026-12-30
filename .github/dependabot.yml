@@ -1,0 +1,39 @@
+# Opens pull requests for new versions, four times a year. Security updates come at any time, if they
+# are switched on in the settings of the repository.
+version: 2
+updates:
+  # One lock file for the server, the web app and the tools.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: quarterly
+    # One pull request for all small updates.
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    # Big updates need changes in the code, so they are done by hand.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: quarterly
+
+  - package-ecosystem: docker
+    directory: /infra
+    schedule:
+      interval: quarterly
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  # PostgreSQL, Redis, Prometheus and the other images in compose.yaml.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: quarterly
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']

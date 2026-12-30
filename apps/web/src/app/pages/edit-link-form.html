@@ -1,0 +1,20 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  @if (error()) {
+  <app-link-error [text]="error()" />
+  }
+  <app-input
+    label="Destination"
+    [control]="form.controls.destination"
+    [error]="form.controls.destination.invalid ? 'Enter a web address' : ''"
+  />
+  <app-input
+    label="Expires (optional)"
+    type="datetime-local"
+    hint="Leave this empty for a link that never expires"
+    [control]="form.controls.expiresAt"
+  />
+  <div class="actions">
+    <button appButton variant="secondary" type="button" (click)="done.emit()">Cancel</button>
+    <button appButton type="submit" [disabled]="sending()">Save</button>
+  </div>
+</form>

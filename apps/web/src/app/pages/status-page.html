@@ -1,0 +1,28 @@
+<app-site-header />
+
+<main>
+  <h1 id="status-title">System status</h1>
+
+  <app-card>
+    @if (system.failed()) {
+    <app-message tone="error">The API does not answer. Check that it is running.</app-message>
+    } @else if (system.parts().length === 0) {
+    <app-message>Checking…</app-message>
+    } @else {
+    <ul aria-labelledby="status-title">
+      @for (part of system.parts(); track part.name) {
+      <li>
+        <span>{{ part.name }}</span>
+        <app-status-label [tone]="part.status === 'up' ? 'success' : 'danger'">
+          {{ part.status === 'up' ? 'Running' : 'Not running' }}
+        </app-status-label>
+      </li>
+      }
+    </ul>
+    }
+
+    <button appButton type="button" [disabled]="system.loading()" (click)="system.load()">
+      Check again
+    </button>
+  </app-card>
+</main>

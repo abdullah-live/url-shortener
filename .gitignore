@@ -1,0 +1,48 @@
+# Dependencies and build output
+node_modules/
+dist/
+.angular/
+coverage/
+*.tsbuildinfo
+
+# Secrets: only .env.example may be committed
+.env*
+!.env.example
+env.txt
+.npmrc
+*.pem
+*.key
+*.pfx
+*.p12
+id_rsa*
+id_ed25519*
+
+# Private phase notes
+notes/
+
+# Database backups contain email addresses
+backups*/
+*.dump
+*.dump.*
+*.rdb
+deleted-users.csv
+# Only in the main folder, because the migrations are SQL files too
+/*.sql
+
+# The licence of the country file does not allow sharing it. GeoIP.conf contains the licence key
+*.mmdb
+GeoLite2-*
+GeoIP.conf
+
+# Test reports and results
+test-results/
+playwright-report/
+blob-report/
+load-tests/results/
+
+# Local files
+*.log
+.DS_Store
+.vscode/
+.idea/
+.claude/

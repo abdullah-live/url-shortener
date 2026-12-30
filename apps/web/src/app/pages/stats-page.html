@@ -1,0 +1,64 @@
+<app-site-header />
+
+<main>
+  <a appButton variant="plain" routerLink="/" class="back">
+    <app-icon name="arrow-left" />Back to my links
+  </a>
+  <div class="title">
+    <div>
+      <h1>{{ code }}</h1>
+      @if (service.link(); as link) {
+      <p class="note">
+        <a [href]="link.shortUrl" target="_blank" rel="noopener">{{ link.shortUrl }}</a>
+        opens {{ link.destination }}
+      </p>
+      }
+    </div>
+    <div class="ranges" role="group" aria-label="Time range">
+      @for (days of ranges; track days) {
+      <button
+        appButton
+        type="button"
+        [variant]="range() === days ? 'primary' : 'plain'"
+        [attr.aria-pressed]="range() === days"
+        (click)="show(days)"
+      >
+        {{ days }} days
+      </button>
+      }
+    </div>
+  </div>
+
+  @if (service.error()) {
+  <app-message tone="error">{{ service.error() }}</app-message>
+  } @if (service.stats(); as stats) {
+  <div class="stats" [class.loading]="service.loading()">
+    <app-card class="wide">
+      <h2>Clicks</h2>
+      <p class="total">{{ stats.total | number }}</p>
+      @if (stats.total > 0) {
+      <app-column-chart [days]="stats.days" />
+      } @else {
+      <p>No clicks in this time. Open the short link to try it.</p>
+      }
+      <p class="note">Days start at midnight UTC. New clicks appear after about a second.</p>
+    </app-card>
+
+    @if (stats.total > 0) { @for (group of groups(); track group.title) {
+    <app-card>
+      <h2>{{ group.title }}</h2>
+      <app-bar-list [bars]="group.bars" [total]="stats.total" />
+    </app-card>
+    } }
+  </div>
+  } @if (service.link(); as link) {
+  <app-card>
+    <app-qr-code [text]="link.shortUrl" [fileName]="link.code"><h2>QR code</h2></app-qr-code>
+  </app-card>
+  }
+
+  <p class="note">
+    Countries come from GeoLite Data created by MaxMind, available from
+    <a href="https://www.maxmind.com" target="_blank" rel="noopener">www.maxmind.com</a>.
+  </p>
+</main>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <base href="/" />
+    <title>Shortline</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      // Before the page appears, so that it never shows the wrong theme for a moment.
+      try {
+        const theme = localStorage.getItem('theme');
+        if (theme) document.documentElement.style.colorScheme = theme;
+      } catch {
+        // The browser blocks storage: the app follows the system.
+      }
+    </script>
+    <link rel="icon" type="image/svg+xml" href="brand/favicon.svg" />
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>

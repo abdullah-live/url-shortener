@@ -1,0 +1,148 @@
+<app-site-header />
+
+<main>
+  <h1>My links</h1>
+
+  @if (user()?.demo) {
+  <app-message>
+    You share this demo with other visitors. They can see and change these links. The statistics of
+    the example links are invented. Everything is reset each day at 03:00 UTC. @if (demoSites(); as
+    sites) { New links can only open pages on: {{ sites }}. }
+  </app-message>
+  }
+
+  <app-card class="composer">
+    <h2>New short link</h2>
+    <app-create-link-form />
+  </app-card>
+
+  @if (error()) {
+  <app-message tone="error">{{ error() }}</app-message>
+  } @if (service.links().length > 0 || service.search()) {
+  <app-card flush>
+    <app-input
+      class="search"
+      label="Search by name or destination"
+      type="search"
+      [control]="search"
+    />
+    @if (service.links().length > 0) {
+    <app-table>
+      <table aria-label="My links">
+        <thead>
+          <tr>
+            <th scope="col">Short link</th>
+            <th scope="col">Status</th>
+            <th scope="col">Expires</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (link of service.links(); track link.code) {
+          <tr>
+            <td>
+              <span class="code" [title]="link.shortUrl">
+                <span class="host">{{ hostOf(link) }}</span
+                ><a [href]="link.shortUrl" target="_blank" rel="noopener">{{ link.code }}</a>
+              </span>
+              <span class="destination" [title]="link.destination">{{ link.destination }}</span>
+            </td>
+            <td>
+              <app-status-label [tone]="statuses[link.status].tone">
+                {{ statuses[link.status].text }}
+              </app-status-label>
+            </td>
+            <td>{{ link.expiresAt ? (link.expiresAt | date: 'd MMM y, HH:mm') : 'Never' }}</td>
+            <td>
+              <div class="actions">
+                <a
+                  appButton
+                  variant="plain"
+                  class="statistics"
+                  [routerLink]="['/links', link.code]"
+                  [attr.aria-label]="'Statistics for ' + link.code"
+                  ><app-icon name="chart-column" />Statistics</a
+                >
+                <button
+                  appButton
+                  variant="plain"
+                  type="button"
+                  title="Copy"
+                  [attr.aria-label]="'Copy ' + link.code"
+                  (click)="copy(link)"
+                >
+                  <app-icon [name]="copied() === link.code ? 'circle-check' : 'copy'" />
+                </button>
+                <button
+                  appButton
+                  variant="plain"
+                  type="button"
+                  title="Edit"
+                  [attr.aria-label]="'Edit ' + link.code"
+                  (click)="editing.set(link)"
+                >
+                  <app-icon name="pencil" />
+                </button>
+                @if (link.status === 'active' || link.status === 'paused') {
+                <button
+                  appButton
+                  variant="plain"
+                  type="button"
+                  [title]="link.status === 'paused' ? 'Resume' : 'Pause'"
+                  [attr.aria-label]="(link.status === 'paused' ? 'Resume ' : 'Pause ') + link.code"
+                  (click)="setPaused(link, link.status === 'active')"
+                >
+                  <app-icon [name]="link.status === 'paused' ? 'play' : 'pause'" />
+                </button>
+                }
+                <button
+                  appButton
+                  variant="plain"
+                  type="button"
+                  class="remove"
+                  title="Delete"
+                  [attr.aria-label]="'Delete ' + link.code"
+                  (click)="deleting.set(link)"
+                >
+                  <app-icon name="trash-2" />
+                </button>
+              </div>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </app-table>
+    } @else {
+    <p class="no-match">No links match “{{ service.search() }}”.</p>
+    } @if (service.hasMore()) {
+    <div class="more">
+      <button appButton variant="plain" type="button" (click)="loadMore()">
+        <app-icon name="chevron-down" />Show more
+      </button>
+    </div>
+    }
+  </app-card>
+  } @else if (service.loaded()) {
+  <app-message>You have no links yet. Create your first one above.</app-message>
+  } @if (user() && !user()?.demo) {
+  <app-delete-account />
+  }
+  <p class="visually-hidden" role="status">{{ news() }}</p>
+</main>
+
+@if (editing(); as link) {
+<app-dialog [title]="'Edit ' + link.code" (closed)="editing.set(null)">
+  <app-edit-link-form [link]="link" (done)="editing.set(null)" />
+</app-dialog>
+} @if (deleting(); as link) {
+<app-dialog [title]="'Delete ' + link.code + '?'" (closed)="deleting.set(null)">
+  <p>The link stops working at once. You cannot undo this, and the name cannot be used again.</p>
+  <div class="actions dialog-actions">
+    <button appButton variant="secondary" type="button" (click)="deleting.set(null)">Cancel</button>
+    <button appButton variant="danger" type="button" (click)="confirmDelete(link)">
+      Delete link
+    </button>
+  </div>
+</app-dialog>
+}

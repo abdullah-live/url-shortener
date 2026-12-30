@@ -1,0 +1,27 @@
+<button appButton variant="plain" type="button" (click)="asking.set(true)">
+  Delete my account
+</button>
+
+@if (asking()) {
+<app-dialog title="Delete your account?" (closed)="close()">
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <p>All your short links stop working at once. You cannot undo this.</p>
+    @if (error()) {
+    <app-message tone="error">{{ error() }}</app-message>
+    }
+    <app-input
+      label="Your password"
+      type="password"
+      autocomplete="current-password"
+      [control]="form.controls.password"
+      [error]="submitted() && form.controls.password.invalid ? 'Enter your password' : ''"
+    />
+    <div class="actions">
+      <button appButton variant="secondary" type="button" (click)="close()">Cancel</button>
+      <button appButton variant="danger" type="submit" [disabled]="sending()">
+        Delete account
+      </button>
+    </div>
+  </form>
+</app-dialog>
+}

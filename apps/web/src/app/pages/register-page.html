@@ -1,0 +1,39 @@
+<app-site-header />
+
+<main>
+  <h1>Create account</h1>
+
+  <app-card>
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      @if (error()) {
+      <app-message tone="error">{{ error() }}</app-message>
+      }
+      <app-input
+        label="Email"
+        type="email"
+        autocomplete="username"
+        [control]="form.controls.email"
+        [error]="submitted() && form.controls.email.invalid ? 'Enter a valid email address' : ''"
+      />
+      <app-input
+        label="Password"
+        type="password"
+        autocomplete="new-password"
+        hint="At least 12 characters. A few random words work well."
+        [control]="form.controls.password"
+        [error]="submitted() && form.controls.password.invalid ? 'Use 12 to 128 characters' : ''"
+      />
+      @if (settings()?.inviteNeeded) {
+      <app-input
+        label="Invite code"
+        hint="Sign-up is only for invited people"
+        [control]="form.controls.inviteCode"
+        [error]="submitted() && !form.controls.inviteCode.value ? 'Enter your invite code' : ''"
+      />
+      }
+      <button appButton type="submit" [disabled]="sending()">Create account</button>
+    </form>
+  </app-card>
+
+  <p>Already registered? <a routerLink="/login">Sign in</a></p>
+</main>

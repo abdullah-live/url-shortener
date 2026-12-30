@@ -1,0 +1,91 @@
+<app-site-header />
+
+<main>
+  <h1>Privacy</h1>
+
+  <app-card>
+    <h2>When you open a short link</h2>
+    <ul>
+      <li>
+        We save the time, your country, the type of your device, and the name of the website you
+        came from. We use this to show statistics to the owner of the link.
+      </li>
+      <li>We do not save your IP address or your browser details with the click.</li>
+      <li>
+        Single clicks are deleted after 30 days, and the daily numbers after 14 months at the
+        latest. Our backups keep them for up to 14 days longer.
+      </li>
+    </ul>
+  </app-card>
+
+  <app-card>
+    <h2>Your IP address</h2>
+    <p>
+      We need it for a moment to find the country and to stop attacks. To count requests, we keep a
+      scrambled form of it for up to one hour. It cannot be turned back without a secret key. Our
+      logs do not contain IP addresses.
+    </p>
+  </app-card>
+
+  <app-card>
+    <h2>If you have an account</h2>
+    <ul>
+      <li>We save your email address, your links, and your password in a form we cannot read.</li>
+      <li>
+        One cookie keeps you signed in for 7 days. We use no other cookies and no advertising.
+      </li>
+      <li>
+        To count sign-in attempts and new links, we keep a scrambled form of your email address or
+        account number for up to one day.
+      </li>
+      <li>If you switch between light and dark, only your browser saves this choice.</li>
+      <li>
+        A deleted link stops working. We keep its code and its old destination, so that nobody else
+        gets the same code.
+      </li>
+    </ul>
+  </app-card>
+
+  <app-card>
+    <h2>Deleting your account</h2>
+    <p>
+      Use “Delete my account” below your links. This removes your email address, your password and
+      all sign-ins at once, and your links stop working.
+    </p>
+    <p>
+      We keep the codes of your links, so that nobody else gets them. Their old destinations also
+      stay in our database.
+    </p>
+    <p>
+      Our backups keep the old data for up to 14 days. If we need a backup, your account is deleted
+      from it again. We keep the replaced database until we have checked the result.
+    </p>
+  </app-card>
+
+  <app-card>
+    <h2>Who else receives data</h2>
+    <ul>
+      <li>The company that hosts the server, if this service runs on a rented one.</li>
+      @if (settings()?.googleCheck) {
+      <li>
+        Google. When someone saves a link, we send its destination to Google Safe Browsing to find
+        dangerous websites. Google does not learn who saved the link, and nothing about clicks. This
+        check is not perfect: it can miss a dangerous website, or warn about a safe one.
+      </li>
+      }
+    </ul>
+    <p>We find countries on our own server, so your IP address is not sent to anyone for this.</p>
+  </app-card>
+
+  <app-card>
+    <h2>Contact, and reporting a bad link</h2>
+    @if (settings()?.contactEmail; as email) {
+    <p>
+      Write to <a [href]="'mailto:' + email">{{ email }}</a>. To report a link, include its full
+      address.
+    </p>
+    } @else {
+    <p>No contact address has been set up yet.</p>
+    }
+  </app-card>
+</main>

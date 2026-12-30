@@ -1,0 +1,53 @@
+{
+	admin off
+	# Errors of single requests contain the visitor's IP address, sometimes in the middle of the text.
+	# The privacy page promises that our logs do not.
+	log {
+		exclude http.log http.handlers
+	}
+}
+
+# Sends each request to the next API process. If one does not accept it, try the other one.
+# Do not add "fail_duration": a visitor's broken request would then mark a healthy process as down.
+# "refresh" is short instead, so a stopped process gets no more requests after one second.
+(api) {
+	reverse_proxy {
+		dynamic a {
+			name api
+			port 3000
+			refresh 1s
+		}
+		lb_policy round_robin
+		lb_try_duration 3s
+		transport http {
+			dial_timeout 1s
+		}
+	}
+}
+
+# The app: Angular pages and the API.
+http://app.localhost {
+	encode
+	header X-Content-Type-Options nosniff
+
+	handle /api/* {
+		header Cache-Control no-store
+		import api
+	}
+
+	# Everything else is Angular. Internal paths such as /health are never sent to the API.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Short links. Every path gets /r in front, so this host can reach only the redirects.
+http://go.localhost {
+	@unsupported not method GET HEAD
+	respond @unsupported 405
+
+	rewrite * /r{uri}
+	import api
+}

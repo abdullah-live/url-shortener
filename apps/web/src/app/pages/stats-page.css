@@ -1,0 +1,86 @@
+.back {
+  justify-self: start;
+  min-height: 30px;
+  margin: 0 0 -4px -6px;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.title > div:first-child {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.ranges {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 11px;
+  background: var(--color-surface);
+}
+
+.ranges button {
+  min-height: 36px;
+  padding: 0 13px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.stats.loading {
+  opacity: 0.6;
+}
+
+.stats h2 {
+  margin-bottom: 1.25rem;
+}
+
+.stats .wide {
+  grid-column: 1 / -1;
+}
+
+.stats .wide h2 {
+  margin-bottom: 4px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  letter-spacing: inherit;
+}
+
+.total {
+  margin-bottom: var(--space-2);
+  font: 500 var(--font-size-number) / 1.12 var(--font-code);
+  letter-spacing: -0.055em;
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: 1.45;
+}
+
+h1 + .note,
+.wide .note {
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 940px) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .ranges button {
+    min-height: 40px;
+  }
+}

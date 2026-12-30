@@ -1,0 +1,45 @@
+# Checks every push and pull request. It needs no secrets: the tests use their own fake values.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The checks may only read the code.
+permissions:
+  contents: read
+
+# A newer push stops the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, build and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Fixed commits, because a version name such as "v7" can later point to different code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Formatting, lint, secret scan, unit tests and builds.
+      - run: npm run check
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Starts an empty PostgreSQL and Redis in Docker. The script needs no installed packages.
+      - run: npm run test:integration

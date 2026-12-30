@@ -1,0 +1,50 @@
+# Tests for alerts.yml. Run with: npm run test:alerts
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+
+tests:
+  - name: everything is fine
+    interval: 1m
+    input_series:
+      - { series: 'up{job="api"}', values: '1x1700' }
+      - { series: 'up{job="worker"}', values: '1x1700' }
+      - { series: 'click_queue_length{job="worker"}', values: '500x1700' }
+      - { series: clicks_dropped_total, values: '0x1700' }
+      - { series: 'click_future_partitions{job="worker"}', values: '7x1700' }
+      - { series: 'nightly_last_success_seconds{job="worker"}', values: '0+60x1700' }
+      # The API knows nothing about these jobs and always reports 0.
+      - { series: 'click_queue_length{job="api"}', values: '0x1700' }
+      - { series: 'click_future_partitions{job="api"}', values: '0x1700' }
+      - { series: 'nightly_last_success_seconds{job="api"}', values: '0x1700' }
+      - { series: 'http_request_seconds_count{kind="redirect",status="302"}', values: '0+600x1700' }
+      - { series: 'http_request_seconds_bucket{kind="redirect",le="0.05"}', values: '0+600x1700' }
+      - { series: 'http_request_seconds_bucket{kind="redirect",le="+Inf"}', values: '0+600x1700' }
+    alert_rule_test: &none
+      - { eval_time: 1600m, alertname: ApiDown }
+      - { eval_time: 1600m, alertname: WorkerDown }
+      - { eval_time: 1600m, alertname: QueueGrows }
+      - { eval_time: 1600m, alertname: ClicksLost }
+      - { eval_time: 1600m, alertname: SlowRedirects }
+      - { eval_time: 1600m, alertname: Errors }
+      - { eval_time: 1600m, alertname: PartitionsMissing }
+      - { eval_time: 1600m, alertname: NightlyJobFailed }
+
+  - name: everything is broken
+    interval: 1m
+    input_series:
+      - { series: 'up{job="api"}', values: '0x1700' }
+      - { series: 'up{job="worker",instance="w"}', values: '0x1700' }
+      - { series: 'click_queue_length{job="worker"}', values: '300000x1700' }
+      - { series: clicks_dropped_total, values: '0+5x1700' }
+      - { series: 'click_future_partitions{job="worker"}', values: '1x1700' }
+      - { series: 'nightly_last_success_seconds{job="worker"}', values: '0x1700' }
+      - { series: 'http_request_seconds_count{kind="redirect",status="302"}', values: '0+90x1700' }
+      - { series: 'http_request_seconds_count{kind="redirect",status="503"}', values: '0+10x1700' }
+      - { series: 'http_request_seconds_bucket{kind="redirect",le="0.05"}', values: '0+90x1700' }
+      - { series: 'http_request_seconds_bucket{kind="redirect",le="0.1"}', values: '0+100x1700' }
+      - { series: 'http_request_seconds_bucket{kind="redirect",le="+Inf"}', values: '0+100x1700' }
+    promql_expr_test:
+      # All eight at the same time, 26 hours after the last reset.
+      - expr: count(count by (alertname) (ALERTS{alertstate="firing"}))
+        eval_time: 1600m
+        exp_samples: [{ labels: '{}', value: 8 }]

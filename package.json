@@ -1,0 +1,47 @@
+{
+  "name": "url-shortener",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "apps/server",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=24.15"
+  },
+  "scripts": {
+    "prepare": "npm rebuild node --ignore-scripts && node scripts/after-install.mjs",
+    "format": "prettier --write .",
+    "check": "concurrently --group --max-processes 3 \"npm:verify:*\"",
+    "verify:format": "prettier --check .",
+    "verify:lint": "eslint .",
+    "verify:secrets": "secretlint \"**/*\"",
+    "verify:test-server": "npm run test -w apps/server",
+    "verify:test-web": "npm run test -w apps/web",
+    "verify:build-server": "npm run build -w apps/server",
+    "verify:build-web": "npm run build -w apps/web",
+    "test:integration": "node scripts/integration.mjs",
+    "test:browser": "node scripts/browser-test.mjs",
+    "test:alerts": "node scripts/test-alerts.mjs",
+    "check:staged": "node scripts/check-staged.mjs",
+    "load": "node load-tests/run.mjs",
+    "restore": "node scripts/restore.mjs",
+    "test:restore": "node scripts/restore-test.mjs",
+    "smoke": "node --env-file-if-exists=.env scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "angular-eslint": "^22.9.0",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "node": "^24.24.0",
+    "prettier": "^3.10.3",
+    "secretlint": "^15.4.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}
